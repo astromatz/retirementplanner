@@ -32,6 +32,7 @@ Ein modernes, privatsphäre-fokussiertes Tool zur bankunabhängigen Ruhestandspl
 
 Dieses Tool verfolgt einen **"Local-First"** Ansatz:
 - **Keine Cloud:** Ihre Finanzdaten werden niemals an einen Server gesendet.
+- **Keine fremden Server:** Beim Öffnen verbindet sich die Web-Version nur mit GitHub, wo sie gehostet ist. GitHub sieht dabei wie jeder Hoster die IP-Adresse. Schrift und Diagramm-Bibliotheken liegen im Repo und werden nicht von Google oder einem CDN geladen.
 - **Lokale Verarbeitung:** Alle Berechnungen finden direkt in Ihrem Browser (oder der Desktop-App) statt.
 - **Dateibasierter Speicher:** Sie können Ihren Plan verschlüsselt als Datei speichern und lokal archivieren.
 
@@ -43,7 +44,7 @@ Dieses Tool verfolgt einen **"Local-First"** Ansatz:
 
 ### 📱 iPhone / iPad – Als App auf dem Homescreen ablegen
 
-Die Web-Version lässt sich auf dem iPhone oder iPad ganz einfach wie eine richtige App nutzen – auch ohne Internetverbindung:
+Die Web-Version lässt sich auf dem iPhone oder iPad ganz einfach wie eine richtige App nutzen:
 
 1. Die Seite https://astromatz.github.io/retirementplanner/ in **Safari** öffnen.
 2. Unten auf das **Teilen-Symbol** tippen (das Viereck mit dem Pfeil nach oben ↑).
@@ -52,7 +53,7 @@ Die Web-Version lässt sich auf dem iPhone oder iPad ganz einfach wie eine richt
 
 Die App erscheint danach wie jede andere App auf dem Homescreen und lässt sich direkt darüber starten – ganz ohne Browser-Adressleiste.
 
-> **Hinweis:** Da alle Daten lokal im Gerät gespeichert bleiben, funktioniert das Tool auch offline problemlos.
+> **Hinweis:** Alle Daten bleiben lokal im Gerät. Zum Öffnen braucht die Web-Version eine Internetverbindung.
 
 ### Desktop-Version bauen
 Das Projekt nutzt **Electron** und **Electron Forge**:
@@ -68,6 +69,25 @@ Die fertige `setup.exe` findest du anschließend im Ordner `out/make/`.
 - **Frontend:** Vanilla JS (ES6 modules), HTML5, CSS3 (Glassmorphism Design)
 - **Charts:** [Chart.js](https://www.chartjs.org/)
 - **Desktop-Wrapper:** [Electron](https://www.electronjs.org/)
+
+### Test: keine fremden Server
+
+Der Browsertest (Playwright) schlägt an, wenn die App beim Öffnen wieder einen fremden Server anspricht:
+
+```bash
+python3 -m http.server 8765
+node tests/fremde-server.test.mjs
+```
+
+### Mitgelieferte Schrift und Bibliotheken
+
+| Bestandteil | Ordner | Lizenz |
+|---|---|---|
+| Chart.js 4.6.3 | `lib/` | MIT (`lib/LICENSE-chart.js.txt`) |
+| chartjs-plugin-annotation 3.1.0 | `lib/` | MIT (`lib/LICENSE-chartjs-plugin-annotation.txt`) |
+| Schrift Outfit | `fonts/` | SIL Open Font License 1.1 (`fonts/LICENSE-Outfit.txt`) |
+
+Die Desktop-Version hat eigene Kopien unter `desktop/src/`.
 
 ---
 
