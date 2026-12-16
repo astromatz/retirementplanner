@@ -52,6 +52,26 @@ try {
         ok(r[name].alter === 63 && r[name].ausgaben, `Tab ${name}: Rentenbeginn 63, Ausgaben in jedem Rentenjahr`);
     }
     ok(r['Vermögen'].ende === r['Ruhestand'].ende, `beide Tabs gleich: ${r['Vermögen'].ende} / ${r['Ruhestand'].ende}`);
+
+    // 3. Alter Plan: Rente mit 63, Bedarf erst ab 67. Warnung in beiden Tabs, kein „Sicher“, nach der Korrektur weg
+    page = await beispiel();
+    const warnung = () => page.locator('.js-phase-warning .warning-box').locator('visible=true');
+    const status = () => page.locator('#security-label').textContent();
+    ok(await warnung().count() === 0 && /Sicher/.test(await status()), 'vollständiger Plan: keine Warnung');
+    await page.evaluate(() => { app.state.data.retirementAge = 63; app.updateDashboard(false, true); });
+    ok(/Alter 63 bis 66/.test(await warnung().textContent()), 'Tab Ergebnis: Warnung nennt Alter 63 bis 66');
+    ok(/Nicht aussagekräftig/.test(await status()), 'Sicherheitscheck zeigt nicht „Sicher“');
+    await tab(page, 'Ruhestand');
+    ok(await warnung().count() === 1, 'Tab Ruhestand: Warnung sichtbar');
+    await page.locator('.card-expenses .pill-row').first().click();
+    for (let i = 4; i > 0; i--) {
+        await page.locator('.card-expenses input[oninput*="fromAge"]').first().locator('xpath=preceding-sibling::button').click();
+        await page.waitForTimeout(700);
+        if (i === 2) ok(/Für Alter 63 bis 64|Für Alter 63 fehlt/.test(await warnung().textContent()), 'Warnung folgt der Eingabe');
+    }
+    ok(await warnung().count() === 0, 'Phase auf 63 gestellt: Warnung weg');
+    await page.evaluate(() => { app.state.data.retirementPhases = []; app.updateDashboard(false, true); });
+    ok(/Alter 63 bis 90.*Leg unter/s.test(await warnung().textContent()), 'ganz ohne Bedarfsphase: Warnung bis zum Planungsende');
 } finally { await browser.close(); }
 console.log(fails ? `${fails} Prüfung(en) fehlgeschlagen` : 'Alles in Ordnung');
 process.exit(fails ? 1 : 0);
