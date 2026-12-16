@@ -29,7 +29,7 @@ export function calculateSimulation(data) {
 
         // 1. Apply Interest
         currentPots.forEach(pot => {
-            const interestRate = pot.interestRate || 0;
+            const interestRate = (isRetirement && pot.interestRateRetirement !== undefined) ? pot.interestRateRetirement : (pot.interestRate || 0);
             pot.value += pot.value * (interestRate / 100);
         });
 

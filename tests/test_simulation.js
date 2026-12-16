@@ -8,10 +8,10 @@ function runTests() {
         retirementAge: 65,
         endAge: 90,
         inflationRate: 0,
-        pots: [{ name: 'Test', startCapital: 100000, interestSaving: 5, interestRetirement: 5, monthlySavings: 0 }],
+        pots: [{ name: 'Test', value: 100000, interestRate: 5, interestRateRetirement: 5, savingsPhases: [] }],
         withdrawalStrategy: 'proportional',
-        pension: 0,
-        retirementExpenses: 0
+        pensions: [],
+        retirementPhases: []
     };
 
     // Test 1: Basis Zinsrechnung
@@ -25,7 +25,7 @@ function runTests() {
     }
 
     // Test 2: Inflation
-    const dataWithInflation = { ...baseData, inflationRate: 2, retirementExpenses: 1000, retirementAge: 35 };
+    const dataWithInflation = { ...baseData, inflationRate: 2, retirementPhases: [{ fromAge: 35, monthlyAmount: 1000 }], retirementAge: 35 };
     const results2 = calculateSimulation(dataWithInflation);
     const exp10Years = (1000 * 12) * Math.pow(1.02, 10);
     if (Math.abs(results2[10].expenses - exp10Years) < 1) {

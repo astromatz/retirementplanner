@@ -1,7 +1,7 @@
 ﻿import { initialState, emptyState } from './core/state.js?v=2';
-import { calculateSimulation } from './core/simulation.js?v=2';
+import { calculateSimulation } from './core/simulation.js?v=3';
 import { encryptData, decryptData } from './utils/storage.js?v=2';
-import { createWizard } from './ui/wizard.js?v=2';
+import { createWizard } from './ui/wizard.js?v=3';
 import { StateManager } from './core/state_manager.js?v=2';
 import { ChartRenderer } from './ui/chart_renderer.js?v=4';
 import { TableRenderer } from './ui/table_renderer.js?v=4';
@@ -176,6 +176,7 @@ class App {
         // Persist selected preset key so the dropdown doesn't jump back to 'manuell'
         this.state.data.pots[index]._preset = presetKey;
         this.stateManager.update(`data.pots.${index}.interestRate`, p.interestRate);
+        this.stateManager.update(`data.pots.${index}.interestRateRetirement`, p.interestRateRetirement);
         this.stateManager.update(`data.pots.${index}.taxRate`, p.taxRate);
         // Preset update should be immediate and structural to reflect values
         this.updateDashboard(false, true);
@@ -332,12 +333,20 @@ class App {
                 </div>
                 ${phasePills}
             </div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; margin-bottom:0.75rem;">
+            <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0.75rem; margin-bottom:0.75rem;">
                 <div class="form-group">
-                    <label style="font-size:0.65rem; color:var(--text-muted); font-weight:700; text-transform:uppercase;">Rendite %</label>
+                    <label style="font-size:0.65rem; color:var(--text-muted); font-weight:700; text-transform:uppercase;">Rendite Sparphase %</label>
                     <div class="hybrid-input-wrapper">
                         <button class="hybrid-spin-btn minus" onclick="app.adjustValue(this,-0.1)">\u2212</button>
                         <input type="number" step="0.1" value="${pot.interestRate}" oninput="app.updatePotParamDirect(${potIdx},'interestRate',this.value)">
+                        <button class="hybrid-spin-btn plus" onclick="app.adjustValue(this,0.1)">+</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label style="font-size:0.65rem; color:var(--text-muted); font-weight:700; text-transform:uppercase;">Rendite Ruhestand %</label>
+                    <div class="hybrid-input-wrapper">
+                        <button class="hybrid-spin-btn minus" onclick="app.adjustValue(this,-0.1)">\u2212</button>
+                        <input type="number" step="0.1" value="${pot.interestRateRetirement ?? pot.interestRate}" oninput="app.updatePotParamDirect(${potIdx},'interestRateRetirement',this.value)">
                         <button class="hybrid-spin-btn plus" onclick="app.adjustValue(this,0.1)">+</button>
                     </div>
                 </div>
@@ -594,6 +603,7 @@ class App {
                             <button class="hybrid-spin-btn plus" onclick="app.adjustValue(this,0.1)">+</button>
                         </div>
                     </div>
+                    ${p.id === 'state' ? `<div class="warning-box"><span>⚠️</span><div>Die Rentenauskunft gilt für den regulären Rentenbeginn (ab Jahrgang 1964: 67). Gehst du früher, fehlen Beitragsjahre, und jeder vorgezogene Monat kostet dauerhaft 0,3 % Abschlag (höchstens 14,4 %). Trag den <strong>gekürzten</strong> Betrag ein, das Tool zieht nichts ab.</div></div>` : ''}
                 </div>`;
             } else {
                 return `
@@ -617,7 +627,7 @@ class App {
                         <label style="font-size:0.65rem; color:var(--text-muted); font-weight:700; text-transform:uppercase;">Renten-Beginn</label>
                         <div class="hybrid-input-wrapper" style="height:40px;">
                             <button class="hybrid-spin-btn minus" style="width:25px; font-size:1rem;" onclick="app.adjustValue(this, -1)">−</button>
-                            <input type="number" min="1" max="120" value="${d.retirementAge}" oninput="app.updateDataParamDirect('retirementAge', this.value)" style="color:var(--primary); font-size:0.9rem;">
+                            <input type="number" min="1" max="120" value="${d.retirementAge}" onchange="app.updateDataParam('retirementAge', this.value)" style="color:var(--primary); font-size:0.9rem;">
                             <button class="hybrid-spin-btn plus" style="width:25px; font-size:1rem;" onclick="app.adjustValue(this, 1)">+</button>
                         </div>
                     </div>
