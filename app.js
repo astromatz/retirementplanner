@@ -140,6 +140,28 @@ class App {
         }
         // ALWAYS re-render results summary so toggles like "Inflation" take effect immediately
         this.renderResultsSummary(results);
+        this.updatePhaseWarnings();
+    }
+
+    // Rentenjahre vor der ersten Bedarfsphase: Dort rechnet die Simulation mit 0 € Ausgaben
+    getUncoveredYears() {
+        const d = this.state.data;
+        const from = Math.max(+d.retirementAge || 0, +d.currentAge || 0);
+        const firstPhase = Math.min(...(d.retirementPhases || []).map(ph => +ph.fromAge));
+        const to = Math.min(firstPhase - 1, +d.endAge);
+        return to >= from ? { from, to } : null;
+    }
+
+    updatePhaseWarnings() {
+        const gap = this.getUncoveredYears();
+        const years = gap && (gap.from === gap.to ? `Alter ${gap.from}` : `Alter ${gap.from} bis ${gap.to}`);
+        const fix = gap && ((this.state.data.retirementPhases || []).length
+            ? `Stell unter „Ruhestand“ → „Mein Bedarf“ die früheste Phase auf „Ab Alter ${gap.from}“.`
+            : 'Leg unter „Ruhestand“ → „Mein Bedarf“ eine Bedarfsphase an.');
+        document.querySelectorAll('.js-phase-warning').forEach(el => {
+            el.innerHTML = !gap ? '' : `
+                <div class="warning-box" role="alert" style="margin:0 0 1rem 0;"><span>⚠️</span><div><strong>Für ${years} fehlt dein Bedarf.</strong> Die App rechnet dort mit 0 € Ausgaben, das Ergebnis ist zu optimistisch. ${fix}</div></div>`;
+        });
     }
 
     _POT_PRESETS = {
@@ -645,6 +667,8 @@ class App {
                 </div>
             </div>
 
+            <div class="js-phase-warning"></div>
+
             <!-- Tab-Leiste -->
             <div class="ret-sub-tabs">
                 <button class="ret-sub-tab ${activeTab === 'bedarf' ? 'active' : ''}"
@@ -680,6 +704,7 @@ class App {
                 </div>
             </div>
         `;
+        this.updatePhaseWarnings();
     }
 
     switchRetStoryTab(panel) {
@@ -710,6 +735,12 @@ class App {
             securityBg = '#fef2f2';
             securityBorder = '#fecaca';
             securityDetail = `⚠️ <strong>Vorsicht:</strong> In dieser Simulation ist dein Vermögen bereits mit <strong>Alter ${exhaustionAge}</strong> aufgebraucht. Ab diesem Zeitpunkt entsteht eine monatliche Lücke, die nicht mehr aus Ersparten gedeckt werden kann.<br><br>Empfehlung: Sparrate erhöhen, Rentenbeginn hinauszögern oder das Wunsch-Budget überprüfen.`;
+        } else if (this.getUncoveredYears()) {
+            securityLabel = '⚠️ Nicht aussagekräftig';
+            securityColor = '#92400e';
+            securityBg = '#fffbeb';
+            securityBorder = '#fde68a';
+            securityDetail = 'Für einen Teil deines Ruhestands fehlt der Bedarf. Ergänze ihn, dann siehst du hier wieder eine Einschätzung.';
         } else if (yearsOfBuffer >= 3) {
             const bufferText = Number.isFinite(yearsOfBuffer) ? yearsOfBuffer.toFixed(1) : '>50';
             securityLabel = '✅ Sicher';
@@ -729,6 +760,7 @@ class App {
         // This prevents the <canvas> from being destroyed and recreated on every input
         if (!container.querySelector('#wealthChartMobile')) {
             container.innerHTML = `
+                <div class="js-phase-warning"></div>
                 <div class="pillar-card" style="padding:0.75rem; margin-top:0;">
                     <h3 style="margin:0 0 1rem 0; font-size:1.1rem; display:flex; align-items:center; gap:0.5rem;">
                         <span>📈</span> Vermögensentwicklung
