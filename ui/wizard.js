@@ -351,6 +351,7 @@ export const createWizard = (app) => ({
                             Nutze den Wert der <strong>heutigen</strong> Rentenauskunft ("Voraussichtliche Rente"). 
                             Zieh ca. 11% für KV/PV ab.
                         </div>
+                        <div class="warning-box"><span>⚠️</span><div><strong>Rente vor 67?</strong> Die Rentenauskunft gilt für den regulären Rentenbeginn (ab Jahrgang 1964: 67). Gehst du früher, fehlen Beitragsjahre, und jeder vorgezogene Monat kostet dauerhaft 0,3 % Abschlag (höchstens 14,4 %). Trag den <strong>gekürzten</strong> Betrag ein, das Tool zieht nichts ab.</div></div>
                     </div>
 
 

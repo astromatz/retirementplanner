@@ -24,11 +24,10 @@ const tests = {
                 value: 100000,
                 interestRate: 5.0,
                 interestRateRetirement: 5.0,
-                monthlyContribution: 0
+                savingsPhases: []
             }],
             pensions: [],
-            rentalIncomes: [],
-            retirementExpenses: 0
+            retirementPhases: []
         };
 
         const results = calculateSimulation(data);
@@ -51,7 +50,7 @@ const tests = {
             endAge: 45,
             inflationRate: 2.0,
             pots: [{ value: 1000000, interestRate: 0, interestRateRetirement: 0 }],
-            retirementExpenses: 1000, // 12,000 annual
+            retirementPhases: [{ fromAge: 35, monthlyAmount: 1000 }], // 12,000 annual
             pensions: []
         };
 
@@ -70,7 +69,7 @@ const tests = {
             retirementAge: 65,
             endAge: 66,
             inflationRate: 0,
-            retirementExpenses: 2000, // 24,000 annual
+            retirementPhases: [{ fromAge: 65, monthlyAmount: 2000 }], // 24,000 annual
             pots: [{ value: 100000, interestRate: 0, interestRateRetirement: 0 }],
             pensions: [{ amount: 1000, growth: 0, startAge: 65 }], // 12,000 annual
             withdrawalTaxRate: 0
@@ -92,7 +91,7 @@ const tests = {
             retirementAge: 65,
             endAge: 65,
             inflationRate: 0,
-            retirementExpenses: 2000, // 24,000 annual
+            retirementPhases: [{ fromAge: 65, monthlyAmount: 2000 }], // 24,000 annual
             pots: [{ value: 100000, interestRate: 0, interestRateRetirement: 0 }],
             pensions: [], // Gap = 24,000
             withdrawalTaxRate: 20.0 // 20% Tax
@@ -104,6 +103,42 @@ const tests = {
 
         assertEquals(results[0].withdrawal, 30000, 1, 'Gross withdrawal with 20% tax');
         assertEquals(results[0].totalWealth, 70000, 1, 'Wealth after 30k withdrawal');
+    },
+
+    testRetirementInterestRate: () => {
+        // Sparphase 6 %, Ruhestand 3 %: Ab dem Rentenbeginn muss der niedrigere Zins gelten
+        const data = {
+            currentAge: 64,
+            retirementAge: 65,
+            endAge: 66,
+            inflationRate: 0,
+            pots: [{ value: 100000, interestRate: 6, interestRateRetirement: 3 }],
+            pensions: [],
+            retirementPhases: []
+        };
+
+        const results = calculateSimulation(data);
+        assertEquals(results[0].totalWealth, 106000, 0.01, 'Alter 64: 6 % Sparphase');
+        assertEquals(results[1].totalWealth, 109180, 0.01, 'Alter 65: 3 % Ruhestand');
+        assertEquals(results[2].totalWealth, 112455.4, 0.01, 'Alter 66: 3 % Ruhestand');
+        // Die Detailtabelle muss aufgehen: Anfang + Zins = Ende
+        results.forEach(r => assertEquals(r.wealthChange.start + r.wealthChange.interest, r.wealthChange.end, 0.01, `Detailtabelle Alter ${r.age}`));
+    },
+
+    testSavingsPhases: () => {
+        const data = {
+            currentAge: 60,
+            retirementAge: 63,
+            endAge: 63,
+            inflationRate: 0,
+            pots: [{ value: 0, interestRate: 0, interestRateRetirement: 0, savingsPhases: [{ fromAge: 60, amount: 100 }, { fromAge: 62, amount: 200 }] }],
+            pensions: [],
+            retirementPhases: []
+        };
+
+        const results = calculateSimulation(data);
+        // 2 Jahre x 1.200 + 1 Jahr x 2.400, im Ruhestand keine Einzahlung mehr
+        assertEquals(results[3].totalWealth, 4800, 0.01, 'Sparphasen');
     }
 };
 

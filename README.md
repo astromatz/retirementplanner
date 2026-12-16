@@ -70,13 +70,21 @@ Die fertige `setup.exe` findest du anschließend im Ordner `out/make/`.
 - **Charts:** [Chart.js](https://www.chartjs.org/)
 - **Desktop-Wrapper:** [Electron](https://www.electronjs.org/)
 
-### Test: keine fremden Server
+### Tests
 
-Der Browsertest (Playwright) schlägt an, wenn die App beim Öffnen wieder einen fremden Server anspricht:
+Rechenkern (Zins je Phase, Inflation, Entnahme, Steuer, Sparphasen):
+
+```bash
+node tests/simulation.test.js
+node tests/test_simulation.js
+```
+
+Browsertests (Playwright):
 
 ```bash
 python3 -m http.server 8765
-node tests/fremde-server.test.mjs
+node tests/ruhestand.test.mjs       # Rendite im Ruhestand, Rentenbeginn in beiden Tabs
+node tests/fremde-server.test.mjs   # schlägt an, wenn die App beim Öffnen einen fremden Server anspricht
 ```
 
 ### Mitgelieferte Schrift und Bibliotheken
