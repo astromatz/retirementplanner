@@ -1279,6 +1279,12 @@ tr.expanded .expand-icon {
     font-size: 0.85rem;
 }
 
+.btn-rc {
+    background: var(--primary-light);
+    border: 1px solid var(--primary);
+    text-decoration: none;
+}
+
 .btn-icon {
     padding: 0.3rem 0.6rem;
     font-size: 1rem;
