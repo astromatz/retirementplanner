@@ -1,7 +1,37 @@
-export function calculateSimulation(data) {
+/**
+ * Bringt einen geladenen Plan auf das heutige Format und das laufende Jahr.
+ * Liegt ein Jahresabschluss aus einem vergangenen Jahr vor, wird er zum neuen Startkapital und das Alter
+ * rückt mit, der Bedarf steigt um die Inflation. Jahre nach dem letzten Abschluss werden hochgerechnet. Ohne Abschluss bleibt alles, wie es ist.
+ * @returns {{year: number, isReal: boolean}|null} letztes übernommenes Jahr oder null
+ */
+export function bringPlanUpToDate(data, currentYear = new Date().getFullYear()) {
+    const planYear = data.planYear || 2026; // Pläne ohne diese Angabe stammen alle aus 2026
+
+    // Erste Versionen: Ist-Werte als Objekt { Alter: [Werte] } statt als Liste
+    if (data.realHistory && !Array.isArray(data.realHistory)) {
+        data.realHistory = Object.entries(data.realHistory).map(([age, pots]) => ({ age: +age, pots }));
+    }
+    const history = data.realHistory || [];
+    history.forEach(h => { if (!h.year) h.year = planYear + h.age - data.currentAge; });
+
+    data.planYear = Math.max(planYear, currentYear);
+    if (!history.some(h => h.year >= planYear && h.year < currentYear)) return null;
+
+    const last = calculateSimulation(data, planYear).find(r => r.year === currentYear - 1);
+    if (!last) return null;
+    data.pots.forEach((pot, i) => { pot.value = Math.round(last.pots[i].value); });
+    data.currentAge = last.age + 1;
+    // Bedarf und Sonderausgaben sind in Preisen des Planjahrs angegeben: mitziehen, sonst fehlt die Inflation dieser Jahre
+    const priceFactor = Math.pow(1 + (+data.inflationRate || 0) / 100, currentYear - planYear);
+    (data.retirementPhases || []).forEach(p => { p.monthlyAmount = Math.round(p.monthlyAmount * priceFactor); });
+    (data.oneTimeExpenses || []).forEach(p => { p.amount = Math.round(p.amount * priceFactor); });
+    if (data.retirementExpenses) data.retirementExpenses = Math.round(data.retirementExpenses * priceFactor);
+    return { year: last.year, isReal: last.isReal };
+}
+
+export function calculateSimulation(data, currentYear = new Date().getFullYear()) {
     if (data.pensions) console.log(`[Simulation] Calculating with ${data.pensions.length} pensions`);
     const results = [];
-    const currentYear = new Date().getFullYear();
 
     // 0. Validation
     const curAge = Math.max(0, +data.currentAge || 35);
@@ -220,7 +250,7 @@ export function calculateSimulation(data) {
         // Apply Real History Override (Reality Check)
         let isReal = false;
         if (data.realHistory && data.realHistory.length > 0) {
-            const realEntry = data.realHistory.find(h => h.age === age);
+            const realEntry = data.realHistory.find(h => h.year === year);
             if (realEntry) {
                 currentPots.forEach((p, i) => {
                     if (realEntry.pots[i] !== undefined) {

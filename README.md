@@ -20,7 +20,7 @@ Ein modernes, privatsphäre-fokussiertes Tool zur bankunabhängigen Ruhestandspl
 
 - **Multi-Asset-Simulation:** Verwalten Sie verschiedene Töpfe (ETF-Depots, Sparkonten, etc.) mit individuellen Zinssätzen für Spar- und Rentenphase.
 - **Dynamische Phasen:** Definieren Sie unterschiedliche Sparraten und Entnahmebedarfe für verschiedene Lebensabschnitte.
-- **Realitätscheck (🎯):** Überschreiben Sie simulierte Werte vergangener Jahre mit echten Ist-Werten, um die Simulation laufend zu präzisieren.
+- **Realitätscheck (🎯):** Hinterlegen Sie zum Jahresende die echten Kontostände (Jahresabschluss). Im neuen Jahr werden sie automatisch zum Startkapital, das Alter rückt mit und der Bedarf steigt um die Inflation.
 - **Inflations-Rechner:** Schalten Sie per Klick zwischen Nominalwerten und realer Kaufkraft um.
 - **Sicherheits-Check:** Integrierte KPI zur Erfolgswahrscheinlichkeit Ihrer Strategie (basierend auf der Safe Withdrawal Rate).
 - **Daten-Export:** 

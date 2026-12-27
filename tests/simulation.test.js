@@ -1,4 +1,4 @@
-import { calculateSimulation } from '../core/simulation.js';
+import { calculateSimulation, bringPlanUpToDate } from '../core/simulation.js';
 
 function assert(condition, message) {
     if (!condition) {
@@ -139,6 +139,54 @@ const tests = {
         const results = calculateSimulation(data);
         // 2 Jahre x 1.200 + 1 Jahr x 2.400, im Ruhestand keine Einzahlung mehr
         assertEquals(results[3].totalWealth, 4800, 0.01, 'Sparphasen');
+    },
+
+    // Plan: 54 Jahre, 100.000 €, 5 % Rendite, 100 € im Monat
+    testYearChange: () => {
+        const plan = (extra) => ({
+            currentAge: 54, retirementAge: 67, endAge: 90, inflationRate: 0, retirementPhases: [], pensions: [],
+            pots: [{ value: 100000, interestRate: 5, savingsPhases: [{ fromAge: 54, amount: 100 }] }], ...extra
+        });
+        const check = (d, age, value, msg) => {
+            assertEquals(d.currentAge, age, 0, msg + ': Alter');
+            assertEquals(d.pots[0].value, value, 0, msg + ': Startkapital');
+        };
+        const abschluss = { realHistory: [{ age: 54, year: 2026, pots: [120000] }], planYear: 2026 };
+
+        let d = plan(abschluss);
+        assertEquals(bringPlanUpToDate(d, 2026) === null, true, 0, 'gleiches Jahr');
+        check(d, 54, 100000, 'gleiches Jahr');
+        assertEquals(calculateSimulation(d, 2026)[0].totalWealth, 120000, 0, 'Abschluss wirkt in 2026');
+
+        assertEquals(bringPlanUpToDate(d, 2027).isReal, true, 0, 'echter Abschluss');
+        check(d, 55, 120000, 'ein Jahr später');
+        assertEquals(calculateSimulation(d, 2027)[0].totalWealth, 127200, 0.01, 'Ende 2027: 120.000 × 1,05 + 1.200');
+        d.pots[0].value = 130000;
+        assertEquals(bringPlanUpToDate(d, 2027) === null, true, 0, 'nur einmal übernehmen');
+        check(d, 55, 130000, 'spätere Eingabe bleibt');
+
+        d = plan(abschluss);
+        assertEquals(bringPlanUpToDate(d, 2028).isReal, false, 0, 'hochgerechnet');
+        check(d, 56, 127200, 'zwei Jahre später');
+
+        d = plan({ realHistory: { 54: [120000] } }); // erste Versionen, ohne planYear
+        bringPlanUpToDate(d, 2027);
+        check(d, 55, 120000, 'altes Format');
+
+        d = plan({ realHistory: [], planYear: 2026 });
+        assertEquals(bringPlanUpToDate(d, 2027) === null, true, 0, 'ohne Abschluss');
+        check(d, 54, 100000, 'ohne Abschluss unverändert');
+
+        // Stimmt der Abschluss mit der Rechnung überein, darf der Jahreswechsel das Ergebnis nicht verändern
+        d = plan({
+            planYear: 2026, inflationRate: 2, realHistory: [{ age: 54, year: 2026, pots: [106200] }], // 100.000 × 1,05 + 1.200
+            retirementPhases: [{ fromAge: 67, monthlyAmount: 1000 }], oneTimeExpenses: [{ age: 70, amount: 5000 }]
+        });
+        const before = calculateSimulation(d, 2026).at(-1).totalWealth;
+        bringPlanUpToDate(d, 2027);
+        assertEquals(d.retirementPhases[0].monthlyAmount, 1020, 0, 'Bedarf 1.000 € + 2 %');
+        assertEquals(d.oneTimeExpenses[0].amount, 5100, 0, 'Sonderausgabe 5.000 € + 2 %');
+        assertEquals(calculateSimulation(d, 2027).at(-1).totalWealth, before, 0.01, 'Endvermögen vor und nach dem Jahreswechsel');
     }
 };
 

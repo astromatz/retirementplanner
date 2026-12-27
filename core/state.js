@@ -1,6 +1,7 @@
 export const initialState = {
     step: 0,
     data: {
+        planYear: new Date().getFullYear(), // Jahr, für das currentAge und die Startwerte der Töpfe gelten
         currentAge: 35,
         retirementAge: 67,
         endAge: 90,
@@ -46,13 +47,14 @@ export const initialState = {
         hasExpenseChanges: false,
         hasOneTimePayments: false,
         showPurchasingPower: false,
-        realHistory: [] // [{age, pots: [val0, val1, ...]}]
+        realHistory: [] // [{age, year, pots: [val0, val1, ...]}], Stand Ende des Jahres
     }
 };
 
 export const emptyState = {
     step: 0,
     data: {
+        planYear: new Date().getFullYear(), // Jahr, für das currentAge und die Startwerte der Töpfe gelten
         currentAge: 35,
         retirementAge: 67,
         endAge: 90,

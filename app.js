@@ -1,5 +1,5 @@
-﻿import { initialState, emptyState } from './core/state.js?v=2';
-import { calculateSimulation } from './core/simulation.js?v=3';
+﻿import { initialState, emptyState } from './core/state.js?v=3';
+import { calculateSimulation, bringPlanUpToDate } from './core/simulation.js?v=4';
 import { encryptData, decryptData } from './utils/storage.js?v=2';
 import { createWizard } from './ui/wizard.js?v=3';
 import { StateManager } from './core/state_manager.js?v=2';
@@ -98,10 +98,7 @@ class App {
         const d = this.state.data;
         // Purge only truly obsolete fields if they exist as objects (not primitives used by wizard)
         if (d.expenseAdjustments) delete d.expenseAdjustments;
-        // Pläne aus den ersten Versionen: Ist-Werte lagen als Objekt { Alter: [Werte] } vor, heute als Liste
-        if (d.realHistory && !Array.isArray(d.realHistory)) {
-            d.realHistory = Object.entries(d.realHistory).map(([age, pots]) => ({ age: +age, pots }));
-        }
+        this._yearChange = bringPlanUpToDate(d) || this._yearChange;
 
         this.simulationResults = calculateSimulation(d);
         this.renderDashboard(skipEditor, isStructural);
@@ -162,9 +159,14 @@ class App {
         const fix = gap && ((this.state.data.retirementPhases || []).length
             ? `Stell unter „Ruhestand“ → „Mein Bedarf“ die früheste Phase auf „Ab Alter ${gap.from}“.`
             : 'Leg unter „Ruhestand“ → „Mein Bedarf“ eine Bedarfsphase an.');
+        const yc = this._yearChange;
+        const yearNotice = !yc ? '' : `
+                <div class="info-box js-year-notice" role="status" style="margin:0 0 1rem 0;"><span>📅</span><div><strong>Jahreswechsel übernommen.</strong> ${yc.isReal
+                    ? `Dein Jahresabschluss ${yc.year} ist jetzt dein Startkapital.`
+                    : `Dein Startkapital ist ab deinem letzten Jahresabschluss bis Ende ${yc.year} hochgerechnet. Prüfe es unter „Vermögen“.`} Dein Alter steht auf ${this.state.data.currentAge}. Dein Bedarf ist um die Inflation angepasst. Sichere den Plan danach mit „Speichern“.</div></div>`;
         document.querySelectorAll('.js-phase-warning').forEach(el => {
-            el.innerHTML = !gap ? '' : `
-                <div class="warning-box" role="alert" style="margin:0 0 1rem 0;"><span>⚠️</span><div><strong>Für ${years} fehlt dein Bedarf.</strong> Die App rechnet dort mit 0 € Ausgaben, das Ergebnis ist zu optimistisch. ${fix}</div></div>`;
+            el.innerHTML = yearNotice + (!gap ? '' : `
+                <div class="warning-box" role="alert" style="margin:0 0 1rem 0;"><span>⚠️</span><div><strong>Für ${years} fehlt dein Bedarf.</strong> Die App rechnet dort mit 0 € Ausgaben, das Ergebnis ist zu optimistisch. ${fix}</div></div>`);
         });
     }
 
@@ -930,6 +932,7 @@ class App {
 
     finishSetup() {
         this.showView('view-dashboard');
+        this._yearChange = null; // Hinweis gehört zum vorigen Plan
         this.updateDashboard(false, true); // Force structural update to ensure all pillars populate
         // Default to results pillar on mobile
         setTimeout(() => this.showPillar('results'), 50);
@@ -1758,6 +1761,8 @@ class App {
         if (this.state.data.pots.length <= 1) return;
         if (confirm('Topf wirklich löschen?')) {
             this.state.data.pots.splice(index, 1);
+            // Ist-Werte sind nach Topf-Position gespeichert und müssen mitrücken
+            (this.state.data.realHistory || []).forEach(h => h.pots.splice(index, 1));
             this.currentPotIndex = Math.max(0, this.currentPotIndex - 1);
             this.onStateChange(true);
         }
@@ -2042,15 +2047,16 @@ class App {
     // Reality Check logic
     openRealityCheck(age, potValues) {
         this.rcTargetAge = age;
+        this.rcTargetYear = this.simulationResults.find(r => r.age === age).year;
         this.rcPotValues = potValues;
         const modal = document.getElementById('realityCheckModal');
         const desc = document.getElementById('rcModalDescription');
 
-        const existingEntry = (this.state.data.realHistory || []).find(h => h.age === age);
+        const existingEntry = (this.state.data.realHistory || []).find(h => h.year === this.rcTargetYear);
         const isAlreadyReal = !!existingEntry;
 
         let overrideText = isAlreadyReal ? ' (bereits überschrieben)' : '';
-        desc.textContent = `Setze die realen Ist-Werte für Alter ${age} fest. Dies überschreibt die Simulation ab diesem Punkt.` + overrideText;
+        desc.textContent = `Setze die realen Ist-Werte für Ende ${this.rcTargetYear} (Alter ${age}) fest. Dies überschreibt die Simulation ab diesem Punkt.` + overrideText;
 
         const container = document.getElementById('rcInputsContainer');
         // Fehlt ein Ist-Wert (z. B. Topf erst später angelegt), gilt der berechnete Wert
@@ -2096,9 +2102,9 @@ class App {
 
         const d = this.state.data;
         d.realHistory = d.realHistory || [];
-        // Remove existing entry for same age if exists
-        d.realHistory = d.realHistory.filter(h => h.age !== this.rcTargetAge);
-        d.realHistory.push({ age: this.rcTargetAge, pots: values });
+        // Remove existing entry for same year if exists
+        d.realHistory = d.realHistory.filter(h => h.year !== this.rcTargetYear);
+        d.realHistory.push({ age: this.rcTargetAge, year: this.rcTargetYear, pots: values });
 
         this.stateManager.notify();
         this.closeRealityCheckModal();
@@ -2108,7 +2114,7 @@ class App {
     deleteRealityCheck() {
         const d = this.state.data;
         if (d.realHistory) {
-            d.realHistory = d.realHistory.filter(h => h.age !== this.rcTargetAge);
+            d.realHistory = d.realHistory.filter(h => h.year !== this.rcTargetYear);
             this.stateManager.notify();
         }
         this.closeRealityCheckModal();

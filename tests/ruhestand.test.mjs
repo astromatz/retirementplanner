@@ -118,6 +118,39 @@ try {
         await page.waitForTimeout(700);
         ok(/80\.000/.test(await page.locator('#mobile-details-table tr.is-real').textContent()), `alter Plan ${JSON.stringify(alt)}: Ist-Wert gespeichert`);
     }
+
+    // 6. Jahreswechsel: Abschluss 2026 speichern, 2027 neu öffnen
+    page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+    page.on('pageerror', e => ok(false, 'JavaScript-Fehler: ' + e.message));
+    await page.clock.setFixedTime(new Date('2026-12-28T12:00:00'));
+    await page.goto('http://localhost:8765/index.html');
+    await page.locator('.selection-card', { hasText: 'Beispiel' }).first().click();
+    await page.waitForTimeout(1000);
+    await page.evaluate(() => app.addNewPot());
+    await page.waitForTimeout(700);
+    const oeffne = async () => { await tab(page, 'Ergebnis'); await page.locator('#btn-details-text').click(); await page.locator('.btn-rc').first().click(); };
+    await oeffne();
+    ok(/Ende 2026 \(Alter 35\)/.test(await page.locator('#rcModalDescription').textContent()), 'Dialog nennt das Jahr');
+    await page.locator('.rc-pot-input').nth(0).fill('80000');
+    await page.evaluate(() => document.querySelectorAll('.rc-pot-input').forEach((f, i) => { f.value = [80000, 5000][i]; }));
+    await page.locator('#btn-save-rc').click();
+    await page.waitForTimeout(700);
+    const hinweis = () => page.locator('.js-year-notice').locator('visible=true');
+    ok(await hinweis().count() === 0, '2026: kein Hinweis zum Jahreswechsel');
+    await page.clock.setFixedTime(new Date('2027-01-02T12:00:00'));
+    await page.reload();
+    await page.waitForTimeout(1000);
+    const stand = () => page.evaluate(() => { const d = app.state.data; return [d.currentAge, ...d.pots.map(p => p.value), app.simulationResults[0].year, app.simulationResults[0].isReal].join(); });
+    ok(await stand() === '36,80000,5000,2027,false', '2027: Alter 36, Startkapital 80.000 € und 5.000 €: ' + await stand());
+    ok(/Jahresabschluss 2026 ist jetzt dein Startkapital.*Alter steht auf 36/.test(await hinweis().textContent()), '2027: Hinweis erscheint');
+    await page.evaluate(() => { app.state.data.pots[0].value = 90000; app.updateDashboard(false, true); });
+    ok(await stand() === '36,90000,5000,2027,false', '2027: eigene Änderung am Startkapital bleibt');
+
+    // 7. Topf löschen: Ist-Werte bleiben beim richtigen Topf
+    page.on('dialog', d => d.accept());
+    await page.evaluate(() => app.deletePot(0));
+    await page.waitForTimeout(700);
+    ok(await page.evaluate(() => JSON.stringify(app.state.data.realHistory[0].pots)) === '[5000]', 'gelöschter Topf: Ist-Wert des anderen Topfs bleibt richtig');
 } finally { await browser.close(); }
 console.log(fails ? `${fails} Prüfung(en) fehlgeschlagen` : 'Alles in Ordnung');
 process.exit(fails ? 1 : 0);
