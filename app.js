@@ -2049,7 +2049,8 @@ class App {
         desc.textContent = `Setze die realen Ist-Werte für Alter ${age} fest. Dies überschreibt die Simulation ab diesem Punkt.` + overrideText;
 
         const container = document.getElementById('rcInputsContainer');
-        const currentVals = isAlreadyReal ? existingEntry.pots : potValues;
+        // Fehlt ein Ist-Wert (z. B. Topf erst später angelegt), gilt der berechnete Wert
+        const currentVals = this.state.data.pots.map((p, i) => Number((isAlreadyReal ? existingEntry.pots[i] : null) ?? potValues[i]) || 0);
 
         container.innerHTML = this.state.data.pots.map((p, i) => `
             <div class="form-group">

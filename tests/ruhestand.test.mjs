@@ -72,6 +72,28 @@ try {
     ok(await warnung().count() === 0, 'Phase auf 63 gestellt: Warnung weg');
     await page.evaluate(() => { app.state.data.retirementPhases = []; app.updateDashboard(false, true); });
     ok(/Alter 63 bis 90.*Leg unter/s.test(await warnung().textContent()), 'ganz ohne Bedarfsphase: Warnung bis zum Planungsende');
+
+    // 4. Jahresabschluss (🎯): Dialog öffnet, Ist-Wert wirkt und übersteht das Neuladen, auch wenn später ein Topf dazukommt
+    page = await beispiel();
+    const dialog = page.locator('#realityCheckModal');
+    const zeigeTabelle = async () => { await tab(page, 'Ergebnis'); await page.locator('#btn-details-text').click(); await page.waitForTimeout(400); };
+    await zeigeTabelle();
+    await page.locator('.btn-rc').first().click();
+    ok(await dialog.isVisible(), 'Jahresabschluss: Dialog öffnet');
+    await page.locator('.rc-pot-input').click();
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('80000');
+    await page.locator('#btn-save-rc').click();
+    await page.waitForTimeout(700);
+    const ersteZeile = () => page.locator('#mobile-details-table tr.is-real');
+    ok(!await dialog.isVisible() && /80\.000/.test(await ersteZeile().textContent()), 'Jahresabschluss: Ist-Wert 80.000 € steht in der Tabelle');
+    await page.reload();
+    await page.waitForTimeout(1000);
+    await page.evaluate(() => app.addNewPot());
+    await page.waitForTimeout(700);
+    await zeigeTabelle();
+    await page.locator('.btn-rc').first().click();
+    ok(await dialog.isVisible() && (await page.locator('.rc-pot-input').evaluateAll(f => f.map(x => x.value))).join() === '80000,0', 'Jahresabschluss: öffnet auch mit später angelegtem Topf');
 } finally { await browser.close(); }
 console.log(fails ? `${fails} Prüfung(en) fehlgeschlagen` : 'Alles in Ordnung');
 process.exit(fails ? 1 : 0);
