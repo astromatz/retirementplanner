@@ -3,7 +3,7 @@
 Ein modernes, privatsphäre-fokussiertes Tool zur bankunabhängigen Ruhestandsplanung. Berechnen Sie Ihre Rentenlücke, simulieren Sie verschiedene Sparszenarien und behalten Sie Ihre Vermögensentwicklung im Blick.
 
 ![Lizenz](https://img.shields.io/badge/Lizenz-Privat-blue)
-![Version](https://img.shields.io/badge/Version-1.0.0-green)
+![Version](https://img.shields.io/badge/Version-10-green)
 ![Datenschutz](https://img.shields.io/badge/Datenschutz-Lokal--First-success)
 
 ## 📸 Impressionen

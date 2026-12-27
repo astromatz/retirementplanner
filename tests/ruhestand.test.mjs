@@ -151,6 +151,18 @@ try {
     await page.evaluate(() => app.deletePot(0));
     await page.waitForTimeout(700);
     ok(await page.evaluate(() => JSON.stringify(app.state.data.realHistory[0].pots)) === '[5000]', 'gelöschter Topf: Ist-Wert des anderen Topfs bleibt richtig');
+
+    // 8. Versionsnummer: sichtbar auf der Startseite und im Menü, gleich mit index.html und README
+    page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+    await page.goto('http://localhost:8765/index.html');
+    const version = await page.locator('.landing-footer .js-app-version').textContent();
+    const nr = version.match(/^Version (\d+) · \d{2}\.\d{2}\.\d{4}$/)?.[1];
+    ok(nr && await page.locator('.landing-footer .js-app-version').isVisible(), `Startseite zeigt „${version}“`);
+    ok((await page.content()).includes(`app.js?v=${nr}"`), 'index.html lädt dieselbe Nummer');
+    ok((await (await page.request.get('http://localhost:8765/README.md')).text()).includes(`Version-${nr}-`), 'README nennt dieselbe Nummer');
+    await page.locator('.selection-card', { hasText: 'Beispiel' }).first().click();
+    await page.locator('#menu-trigger').click();
+    ok(await page.locator('#header-menu .js-app-version').isVisible() && await page.locator('#header-menu .js-app-version').textContent() === version, 'Menü zeigt dieselbe Version');
 } finally { await browser.close(); }
 console.log(fails ? `${fails} Prüfung(en) fehlgeschlagen` : 'Alles in Ordnung');
 process.exit(fails ? 1 : 0);

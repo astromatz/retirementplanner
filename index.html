@@ -80,6 +80,7 @@
             <footer class="landing-footer">
                 <p>© 2026 Mathias Böhme. <br>Sicher & anonym: Ihre Daten werden nur lokal in Ihrem Browser verarbeitet.
                 </p>
+                <p class="js-app-version"></p>
             </footer>
         </div>
 
@@ -140,6 +141,7 @@
                         <hr>
                         <button onclick="app.startSetup()" class="text-primary">Assistent neu starten</button>
                         <button onclick="app.reset()" class="text-danger">Plan löschen</button>
+                        <div class="menu-label js-app-version"></div>
                     </div>
                 </div>
             </header>
@@ -258,7 +260,7 @@
         };
     </script>
 
-    <script type="module" src="app.js?v=9"></script>
+    <script type="module" src="app.js?v=10"></script>
 
         <!-- Toast Container -->
         <div id="toast-container"></div>

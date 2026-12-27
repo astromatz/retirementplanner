@@ -12,6 +12,9 @@ import { clip, fmtCSV } from './utils/helpers.js?v=4';
 
 const STORAGE_KEY = 'retirement_planner_autosave';
 
+// Bei jedem Update hochzählen, zusammen mit app.js?v=… in index.html und dem Abzeichen in README.md (siehe CLAUDE.md)
+const APP_VERSION = 'Version 10 · 28.12.2026';
+
 class App {
     constructor() {
         // Expose to window immediately so inline handlers can find it during init if needed
@@ -58,6 +61,7 @@ class App {
 
     init(loadedFromAutosave = false) {
         try {
+            document.querySelectorAll('.js-app-version').forEach(el => { el.textContent = APP_VERSION; });
             this.wizard = createWizard(this);
             
             if (loadedFromAutosave) {
