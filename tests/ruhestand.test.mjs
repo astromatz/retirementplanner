@@ -94,6 +94,30 @@ try {
     await zeigeTabelle();
     await page.locator('.btn-rc').first().click();
     ok(await dialog.isVisible() && (await page.locator('.rc-pot-input').evaluateAll(f => f.map(x => x.value))).join() === '80000,0', 'Jahresabschluss: öffnet auch mit später angelegtem Topf');
+
+    // 5. Plan aus den ersten Versionen: Datei mit Ist-Werten als Objekt laden, Dialog öffnet und speichert
+    for (const [alt, erwartet] of [[{}, '59000'], [{ 35: [70000] }, '70000']]) {
+        page = await beispiel();
+        const datei = await page.evaluate(async alt => {
+            const { encryptData } = await import('./utils/storage.js?v=2');
+            return Array.from(await encryptData({ ...app.state.data, realHistory: alt }, 'geheim'));
+        }, alt);
+        await page.locator('input[type=file]').first().setInputFiles({ name: 'alt.encrypted', mimeType: 'application/octet-stream', buffer: Buffer.from(datei) });
+        await page.locator('#passwordInput').fill('geheim');
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(1200);
+        const dlg = page.locator('#realityCheckModal');
+        await tab(page, 'Ergebnis');
+        await page.locator('#btn-details-text').click();
+        await page.locator('.btn-rc').first().click();
+        ok(await dlg.isVisible() && await page.locator('.rc-pot-input').inputValue() === erwartet, `alter Plan ${JSON.stringify(alt)}: Dialog öffnet mit ${erwartet}`);
+        await page.locator('.rc-pot-input').click();
+        await page.keyboard.press('Control+A');
+        await page.keyboard.type('80000');
+        await page.locator('#btn-save-rc').click();
+        await page.waitForTimeout(700);
+        ok(/80\.000/.test(await page.locator('#mobile-details-table tr.is-real').textContent()), `alter Plan ${JSON.stringify(alt)}: Ist-Wert gespeichert`);
+    }
 } finally { await browser.close(); }
 console.log(fails ? `${fails} Prüfung(en) fehlgeschlagen` : 'Alles in Ordnung');
 process.exit(fails ? 1 : 0);

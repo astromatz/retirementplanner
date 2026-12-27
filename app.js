@@ -98,6 +98,10 @@ class App {
         const d = this.state.data;
         // Purge only truly obsolete fields if they exist as objects (not primitives used by wizard)
         if (d.expenseAdjustments) delete d.expenseAdjustments;
+        // Pläne aus den ersten Versionen: Ist-Werte lagen als Objekt { Alter: [Werte] } vor, heute als Liste
+        if (d.realHistory && !Array.isArray(d.realHistory)) {
+            d.realHistory = Object.entries(d.realHistory).map(([age, pots]) => ({ age: +age, pots }));
+        }
 
         this.simulationResults = calculateSimulation(d);
         this.renderDashboard(skipEditor, isStructural);
