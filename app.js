@@ -61,7 +61,7 @@ class App {
 
     init(loadedFromAutosave = false) {
         try {
-            document.querySelectorAll('.js-app-version').forEach(el => { el.textContent = APP_VERSION; });
+            this.initUpdateCheck();
             this.wizard = createWizard(this);
             
             if (loadedFromAutosave) {
@@ -82,6 +82,38 @@ class App {
         }
     }
 
+
+    // --- VERSION ---
+    // Holt index.html frisch vom eigenen Server und vergleicht die Nummer in app.js?v=… mit der laufenden Version
+    initUpdateCheck() {
+        const show = (suffix) => document.querySelectorAll('.js-app-version').forEach(el => { el.textContent = APP_VERSION + suffix; });
+        let lastCheck = 0;
+        const check = async () => {
+            if (Date.now() - lastCheck < 10 * 60 * 1000) return;
+            lastCheck = Date.now();
+            try {
+                // 'reload' ersetzt auch die zwischengespeicherte Seite, damit das Neuladen wirklich die neue Version holt
+                const res = await fetch(location.href.split('#')[0], { cache: 'reload' });
+                const latest = res.ok && Number((await res.text()).match(/app\.js\?v=(\d+)/)?.[1]);
+                if (!latest) return;
+                const isNew = latest > Number(APP_VERSION.match(/\d+/)[0]);
+                show(isNew ? ' · veraltet' : ' · aktuell');
+                document.querySelectorAll('.js-update-notice').forEach(el => { el.hidden = !isNew; });
+            } catch (e) {
+                lastCheck = 0; // offline: beim nächsten Öffnen erneut versuchen
+            }
+        };
+        show('');
+        check();
+        // Home-Bildschirm-App: bleibt oft im Hintergrund offen und lädt beim Zurückkehren nicht neu
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+    }
+
+    loadNewVersion() {
+        // Offenen Plan sichern, er wird nach dem Neuladen wiederhergestellt
+        if (document.getElementById('view-dashboard').style.display !== 'none') this.stateManager.notify();
+        location.reload();
+    }
 
     onStateChange(isStructural = false) {
         if (isStructural) this._isStructuralPending = true;

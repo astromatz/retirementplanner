@@ -3019,6 +3019,20 @@ tr.expanded .expand-icon {
     gap: 6px;
 }
 
+.update-notice {
+    align-items: center;
+    margin-bottom: 1rem;
+    font-size: 0.95rem;
+}
+
+.update-notice[hidden] {
+    display: none;
+}
+
+.update-notice .btn {
+    margin-left: auto;
+}
+
 .error-item {
     display: flex;
     gap: 0.6rem;

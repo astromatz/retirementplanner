@@ -9,6 +9,7 @@ Der Nutzer erkennt daran, ob er die neueste Fassung vor sich hat. Die Nummer ste
 3. `README.md`: Abzeichen `Version-10-green`
 
 Sichtbar ist sie unten auf der Startseite und im Menü ⋮. `tests/ruhestand.test.mjs` prüft die Übereinstimmung.
+Die App liest beim Öffnen die Nummer aus der `index.html` auf dem Server (`initUpdateCheck` in `app.js`) und meldet „Neue Version verfügbar“, wenn sie höher ist. Ohne Hochzählen erscheint diese Meldung nicht.
 Andere geänderte Dateien brauchen zusätzlich einen höheren `?v=`-Zähler an der Stelle, an der sie geladen werden.
 Im Abschlussbericht die neue Versionsnummer nennen.
 

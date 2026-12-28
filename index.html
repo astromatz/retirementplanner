@@ -17,7 +17,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <title>Ruhestandsplaner - Reicht es für dich?</title>
     <link rel="stylesheet" href="fonts/outfit.css">
-    <link rel="stylesheet" href="style.css?v=4">
+    <link rel="stylesheet" href="style.css?v=5">
     <link rel="icon"
         href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌱</text></svg>">
     <script src="lib/chart-4.6.3.umd.min.js"></script>
@@ -38,6 +38,11 @@
                 <div class="logo large"><span>🌱</span> Ruhestandsplaner</div>
                 <p class="tagline">Erkenne heute, wie du im Ruhestand finanziell aufgestellt bist.</p>
             </header>
+
+            <div class="info-box update-notice js-update-notice" role="status" hidden>
+                <span>🆕</span><strong>Neue Version verfügbar</strong>
+                <button class="btn btn-sm btn-primary" onclick="app.loadNewVersion()">Neu laden</button>
+            </div>
 
             <div class="selection-grid">
                 <!-- Option 1: Start (Assistent) -->
@@ -163,6 +168,10 @@
             </nav>
 
             <main class="mobile-content-area">
+                <div class="info-box update-notice js-update-notice" role="status" hidden>
+                    <span>🆕</span><strong>Neue Version verfügbar</strong>
+                    <button class="btn btn-sm btn-primary" onclick="app.loadNewVersion()">Neu laden</button>
+                </div>
                 <!-- Pillar 1: Assets -->
                 <section id="pillar-assets" class="pillar-section active">
                     <div class="kpi-row-compact" id="kpi-row-assets">

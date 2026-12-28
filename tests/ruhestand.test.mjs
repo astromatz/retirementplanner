@@ -155,14 +155,35 @@ try {
     // 8. Versionsnummer: sichtbar auf der Startseite und im Menü, gleich mit index.html und README
     page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
     await page.goto('http://localhost:8765/index.html');
+    await page.waitForTimeout(500);
     const version = await page.locator('.landing-footer .js-app-version').textContent();
-    const nr = version.match(/^Version (\d+) · \d{2}\.\d{2}\.\d{4}$/)?.[1];
+    const nr = version.match(/^Version (\d+) · \d{2}\.\d{2}\.\d{4} · aktuell$/)?.[1];
     ok(nr && await page.locator('.landing-footer .js-app-version').isVisible(), `Startseite zeigt „${version}“`);
     ok((await page.content()).includes(`app.js?v=${nr}"`), 'index.html lädt dieselbe Nummer');
     ok((await (await page.request.get('http://localhost:8765/README.md')).text()).includes(`Version-${nr}-`), 'README nennt dieselbe Nummer');
     await page.locator('.selection-card', { hasText: 'Beispiel' }).first().click();
     await page.locator('#menu-trigger').click();
     ok(await page.locator('#header-menu .js-app-version').isVisible() && await page.locator('#header-menu .js-app-version').textContent() === version, 'Menü zeigt dieselbe Version');
+    const meldung = () => page.locator('.js-update-notice').locator('visible=true');
+    ok(await meldung().count() === 0, 'gleiche Version: keine Meldung');
+
+    // 9. Auf dem Server liegt eine neuere Version: Meldung, Neuladen behält den Plan; offline bleibt es still
+    let server = 'neu';
+    await page.route('**/index.html', async route => {
+        if (route.request().resourceType() === 'document') return route.continue();
+        if (server === 'offline') return route.abort();
+        const antwort = await route.fetch();
+        await route.fulfill({ response: antwort, body: (await antwort.text()).replace(/app\.js\?v=\d+/, `app.js?v=${+nr + 1}`) });
+    });
+    await page.reload();
+    await page.waitForTimeout(1000);
+    ok(await meldung().count() === 1 && /Neue Version verfügbar/.test(await meldung().textContent()), 'neuere Version: Meldung erscheint');
+    await page.evaluate(() => { app.state.data.pots[0].value = 77777; }); // noch nicht automatisch gesichert
+    server = 'offline';
+    await meldung().locator('button').click();
+    await page.waitForTimeout(1500);
+    ok(await page.evaluate(() => app.state.data.pots[0].value) === 77777, 'Neuladen über die Meldung behält den offenen Plan');
+    ok(await meldung().count() === 0 && !/aktuell|veraltet/.test(await page.locator('#header-menu .js-app-version').textContent()), 'offline: keine Meldung, keine Aussage zur Aktualität');
 } finally { await browser.close(); }
 console.log(fails ? `${fails} Prüfung(en) fehlgeschlagen` : 'Alles in Ordnung');
 process.exit(fails ? 1 : 0);

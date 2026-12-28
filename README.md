@@ -32,7 +32,7 @@ Ein modernes, privatsphäre-fokussiertes Tool zur bankunabhängigen Ruhestandspl
 
 Dieses Tool verfolgt einen **"Local-First"** Ansatz:
 - **Keine Cloud:** Ihre Finanzdaten werden niemals an einen Server gesendet.
-- **Keine fremden Server:** Beim Öffnen verbindet sich die Web-Version nur mit GitHub, wo sie gehostet ist. GitHub sieht dabei wie jeder Hoster die IP-Adresse. Schrift und Diagramm-Bibliotheken liegen im Repo und werden nicht von Google oder einem CDN geladen.
+- **Keine fremden Server:** Beim Öffnen verbindet sich die Web-Version nur mit GitHub, wo sie gehostet ist. GitHub sieht dabei wie jeder Hoster die IP-Adresse. Schrift und Diagramm-Bibliotheken liegen im Repo und werden nicht von Google oder einem CDN geladen. Beim Öffnen fragt die App dort auch nach, ob es eine neuere Version gibt.
 - **Lokale Verarbeitung:** Alle Berechnungen finden direkt in Ihrem Browser (oder der Desktop-App) statt.
 - **Dateibasierter Speicher:** Sie können Ihren Plan verschlüsselt als Datei speichern und lokal archivieren.
 
