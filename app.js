@@ -1,5 +1,5 @@
 ﻿import { initialState, emptyState } from './core/state.js?v=3';
-import { calculateSimulation, bringPlanUpToDate } from './core/simulation.js?v=4';
+import { calculateSimulation, bringPlanUpToDate } from './core/simulation.js?v=5';
 import { encryptData, decryptData } from './utils/storage.js?v=2';
 import { createWizard } from './ui/wizard.js?v=3';
 import { StateManager } from './core/state_manager.js?v=2';
@@ -13,7 +13,7 @@ import { clip, fmtCSV } from './utils/helpers.js?v=4';
 const STORAGE_KEY = 'retirement_planner_autosave';
 
 // Bei jedem Update hochzählen, zusammen mit app.js?v=… in index.html und dem Abzeichen in README.md (siehe CLAUDE.md)
-const APP_VERSION = 'Version 10 · 28.12.2026';
+const APP_VERSION = 'Version 11 · 28.12.2026';
 
 class App {
     constructor() {

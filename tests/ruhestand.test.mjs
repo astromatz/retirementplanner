@@ -184,6 +184,23 @@ try {
     await page.waitForTimeout(1500);
     ok(await page.evaluate(() => app.state.data.pots[0].value) === 77777, 'Neuladen über die Meldung behält den offenen Plan');
     ok(await meldung().count() === 0 && !/aktuell|veraltet/.test(await page.locator('#header-menu .js-app-version').textContent()), 'offline: keine Meldung, keine Aussage zur Aktualität');
+
+    // 10. Zwei Töpfe mit unterschiedlichem Ende der Sparphase: jeder Topf spart nur bis zu seinem eigenen „Bis“-Alter
+    page = await beispiel();
+    await page.evaluate(() => {
+        const d = app.state.data;
+        d.pots[0].savingsPhases = [{ fromAge: 35, toAge: 67, amount: 100 }];
+        d.pots.push({ ...structuredClone(d.pots[0]), name: 'Topf 2', savingsPhases: [{ fromAge: 35, toAge: 63, amount: 200 }] });
+        app.updateDashboard(false, true);
+    });
+    await tab(page, 'Vermögen');
+    await page.locator('.pill-row:visible', { hasText: 'Phase 1' }).first().click();
+    await page.locator('input[oninput*="toAge"]:visible').click();
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('60');
+    await page.waitForTimeout(1000);
+    const raten = await page.evaluate(() => [59, 60, 62, 63].map(a => app.simulationResults.find(r => r.age === a).savings / 12).join());
+    ok(raten === '300,200,200,0', 'Topf 1 bis 60, Topf 2 bis 63: Sparrate mit 59/60/62/63 = ' + raten);
 } finally { await browser.close(); }
 console.log(fails ? `${fails} Prüfung(en) fehlgeschlagen` : 'Alles in Ordnung');
 process.exit(fails ? 1 : 0);
