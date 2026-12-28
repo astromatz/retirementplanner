@@ -184,6 +184,51 @@ try {
     await page.waitForTimeout(1500);
     ok(await page.evaluate(() => app.state.data.pots[0].value) === 77777, 'Neuladen über die Meldung behält den offenen Plan');
     ok(await meldung().count() === 0 && !/aktuell|veraltet/.test(await page.locator('#header-menu .js-app-version').textContent()), 'offline: keine Meldung, keine Aussage zur Aktualität');
+
+    // 10. Zwei Töpfe mit unterschiedlichem Ende der Sparphase: jeder Topf spart nur bis zu seinem eigenen „Bis“-Alter
+    page = await beispiel();
+    await page.evaluate(() => {
+        const d = app.state.data;
+        d.pots[0].savingsPhases = [{ fromAge: 35, toAge: 67, amount: 100 }];
+        d.pots.push({ ...structuredClone(d.pots[0]), name: 'Topf 2', savingsPhases: [{ fromAge: 35, toAge: 63, amount: 200 }] });
+        app.updateDashboard(false, true);
+    });
+    await tab(page, 'Vermögen');
+    await page.locator('.pill-row:visible', { hasText: 'Phase 1' }).first().click();
+    await page.locator('input[oninput*="toAge"]:visible').click();
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('60');
+    await page.waitForTimeout(1000);
+    const raten = await page.evaluate(() => [59, 60, 62, 63].map(a => app.simulationResults.find(r => r.age === a).savings / 12).join());
+    ok(raten === '300,200,200,0', 'Topf 1 bis 60, Topf 2 bis 63: Sparrate mit 59/60/62/63 = ' + raten);
+
+    // 11. Rentenbeginn über das Ende einer anderen Sparphase hinweg ändern: nur Phasen „bis zur Rente“ wandern mit
+    page = await beispiel();
+    await page.evaluate(() => {
+        const d = app.state.data;
+        d.pots[0].savingsPhases = [{ fromAge: 35, toAge: 64, amount: 100 }, { fromAge: 64, toAge: 67, amount: 200 }];
+        app.updateDashboard(false, true);
+    });
+    await tab(page, 'Vermögen');
+    const klickRente = async (richtung, mal) => {
+        for (let i = 0; i < mal; i++) {
+            await feld(page, 'Renten-Beginn').locator(`xpath=${richtung}-sibling::button`).click();
+            await page.waitForTimeout(500);
+        }
+    };
+    const enden = () => page.evaluate(() => [app.state.data.retirementAge, ...app.state.data.pots[0].savingsPhases.map(p => p.toAge)].join());
+    await klickRente('preceding', 4);
+    ok(await enden() === '63,64,63', 'Rente 67 → 63: „bis 64“ bleibt, „bis zur Rente“ geht mit: ' + await enden());
+    await klickRente('following', 5);
+    ok(await enden() === '68,64,68', 'Rente 63 → 68: „bis 64“ bleibt, „bis zur Rente“ geht mit: ' + await enden());
+    await page.reload();
+    await page.waitForTimeout(1000);
+    ok(await enden() === '68,64,68' && await page.evaluate(() => app.state.data.pensions.every(p => p.startAge === 68)), 'nach dem Neuladen passen Sparphasen und Renten zum Rentenbeginn: ' + await enden());
+    await tab(page, 'Vermögen');
+    await klickRente('preceding', 4); // Rente 64, „bis 64“ bleibt eigenständig
+    await page.evaluate(() => app.updateSavingsPhaseDirect(0, 0, 'toAge', '64')); // bewusst auf den Rentenbeginn gesetzt
+    await klickRente('following', 1);
+    ok(await enden() === '65,65,65', 'von Hand auf den Rentenbeginn gesetzt: geht wieder mit: ' + await enden());
 } finally { await browser.close(); }
 console.log(fails ? `${fails} Prüfung(en) fehlgeschlagen` : 'Alles in Ordnung');
 process.exit(fails ? 1 : 0);

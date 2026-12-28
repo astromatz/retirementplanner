@@ -113,8 +113,9 @@ export function calculateSimulation(data, currentYear = new Date().getFullYear()
                 let monthlySave = 0;
 
                 if (pot.savingsPhases && pot.savingsPhases.length > 0) {
+                    // „Bis“ zählt nicht mehr mit (wie der Rentenbeginn); alte Pläne ohne Bis-Alter sparen bis zur Rente
                     const applicable = [...pot.savingsPhases]
-                        .filter(p => age >= p.fromAge)
+                        .filter(p => age >= p.fromAge && (p.toAge == null || age < p.toAge))
                         .sort((a, b) => b.fromAge - a.fromAge);
                     if (applicable.length > 0) monthlySave = Number(applicable[0].amount) || 0;
                 }

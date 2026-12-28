@@ -141,6 +141,27 @@ const tests = {
         assertEquals(results[3].totalWealth, 4800, 0.01, 'Sparphasen');
     },
 
+    // „Bis“-Alter je Sparphase: ab diesem Alter wird nicht mehr eingezahlt, wie beim Rentenbeginn
+    testSavingsPhaseEnd: () => {
+        const run = (...pots) => calculateSimulation({
+            currentAge: 58, retirementAge: 65, endAge: 65, inflationRate: 0, pensions: [], retirementPhases: [],
+            pots: pots.map(savingsPhases => ({ value: 0, interestRate: 0, savingsPhases }))
+        });
+        const savings = (results) => results.map(r => r.savings / 12).join();
+        const equal = (actual, expected, msg) => { if (actual !== expected) throw new Error(`${msg}: ${actual} statt ${expected}`); };
+
+        // Zwei Töpfe: 100 € bis 60, 200 € bis 63, Rente mit 65
+        const results = run([{ fromAge: 58, toAge: 60, amount: 100 }], [{ fromAge: 58, toAge: 63, amount: 200 }]);
+        equal(savings(results), '300,300,200,200,200,0,0,0', 'zwei Töpfe');
+        assertEquals(results.at(-1).pots[0].value, 2400, 0, 'Topf 1: 2 Jahre x 1.200');
+        assertEquals(results.at(-1).pots[1].value, 12000, 0, 'Topf 2: 5 Jahre x 2.400');
+
+        equal(savings(run([{ fromAge: 58, toAge: 60, amount: 100 }, { fromAge: 60, toAge: 65, amount: 200 }])), '100,100,200,200,200,200,200,0', 'nahtlose Phasen');
+        equal(savings(run([{ fromAge: 58, toAge: 60, amount: 100 }, { fromAge: 62, toAge: 65, amount: 200 }])), '100,100,0,0,200,200,200,0', 'Sparpause');
+        equal(savings(run([{ fromAge: 58, toAge: 65, amount: 100 }, { fromAge: 60, toAge: 62, amount: 200 }])), '100,100,200,200,100,100,100,0', 'überlappende Phasen');
+        equal(savings(run([{ fromAge: 58, amount: 100 }])), '100,100,100,100,100,100,100,0', 'alter Plan ohne Bis-Alter');
+    },
+
     // Plan: 54 Jahre, 100.000 €, 5 % Rendite, 100 € im Monat
     testYearChange: () => {
         const plan = (extra) => ({

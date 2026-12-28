@@ -1,5 +1,5 @@
 ﻿import { initialState, emptyState } from './core/state.js?v=3';
-import { calculateSimulation, bringPlanUpToDate } from './core/simulation.js?v=4';
+import { calculateSimulation, bringPlanUpToDate } from './core/simulation.js?v=5';
 import { encryptData, decryptData } from './utils/storage.js?v=2';
 import { createWizard } from './ui/wizard.js?v=3';
 import { StateManager } from './core/state_manager.js?v=2';
@@ -13,7 +13,7 @@ import { clip, fmtCSV } from './utils/helpers.js?v=4';
 const STORAGE_KEY = 'retirement_planner_autosave';
 
 // Bei jedem Update hochzählen, zusammen mit app.js?v=… in index.html und dem Abzeichen in README.md (siehe CLAUDE.md)
-const APP_VERSION = 'Version 10 · 28.12.2026';
+const APP_VERSION = 'Version 11 · 28.12.2026';
 
 class App {
     constructor() {
@@ -44,6 +44,7 @@ class App {
             this.tableFilter = 'all';
             this._expandedOTP = null;
             this._expandedOTE = null;
+            this._fixedPhaseEnds = new WeakSet(); // Sparphasen, deren Ende nicht am Rentenbeginn hängt
 
             this.initTheme(); // Set theme colors before first render
             this.init(loadedFromAutosave);
@@ -1573,11 +1574,14 @@ class App {
 
 
             // 4. Sync savings phases (toAge that was set to retire at old retirement age)
+            // Trifft der Rentenbeginn nur beim Durchklicken auf das Ende einer Phase, bleibt dieses Ende stehen
             (d.pots || []).forEach(pot => {
                 (pot.savingsPhases || []).forEach(ph => {
-                    if (ph.toAge === oldRetirementAge) ph.toAge = newAge;
+                    if (ph.toAge === oldRetirementAge && !this._fixedPhaseEnds.has(ph)) ph.toAge = newAge;
+                    else if (ph.toAge === newAge) this._fixedPhaseEnds.add(ph);
                 });
             });
+            this.stateManager.notify(); // Autosave erneut, sonst fehlen die angepassten Alter nach dem Neuladen
 
             // Force a full structural rebuild so all age fields update in the editor
             this.onStateChange(true);
@@ -1698,7 +1702,9 @@ class App {
             parsed = parseInt(value, 10) || 0;
             parsed = Math.max(1, Math.min(120, parsed));
         }
-        this.state.data.pots[pIdx].savingsPhases[phIdx][key] = parsed;
+        const phase = this.state.data.pots[pIdx].savingsPhases[phIdx];
+        phase[key] = parsed;
+        if (key === 'toAge') this._fixedPhaseEnds.delete(phase); // von Hand gesetzt: gilt neu
         if (this._updateTimer) clearTimeout(this._updateTimer);
         this._updateTimer = setTimeout(() => { this.updateDashboard(false, false); }, 500);
     }
